@@ -28,4 +28,23 @@ class MiniMapSizeTest {
     fun `it is capped so a very large screen does not blow the map up`() {
         assertEquals(MINI_MAP_MAX_SIDE, miniMapSide(availableWidth = 900.dp, availableHeight = 900.dp, endPadding = 28.dp))
     }
+
+    @Test
+    fun `on a phone the map is the same small square on every width, so it never grows with the screen`() {
+        // 36% of the row, never above 120 dp: a wide phone (540 dp) gets the same map as a normal one (411 dp).
+        assertEquals(PHONE_MAP_MAX_SIDE, phoneMapSide(rowWidth = 476.dp))
+        assertEquals(PHONE_MAP_MAX_SIDE, phoneMapSide(rowWidth = 347.dp))
+    }
+
+    @Test
+    fun `on a narrow phone the map shrinks with the row but never below a tappable size`() {
+        assertEquals(90.dp, phoneMapSide(rowWidth = 250.dp))
+        assertEquals(PHONE_MAP_MIN_SIDE, phoneMapSide(rowWidth = 120.dp))
+    }
+
+    @Test
+    fun `only a wide window is treated as a tablet`() {
+        assertEquals(true, isPhoneWidth(599.dp))
+        assertEquals(false, isPhoneWidth(600.dp))
+    }
 }
