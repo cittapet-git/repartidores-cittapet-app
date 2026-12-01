@@ -132,18 +132,23 @@ private fun TrackingOrderContent(
     resolveLink: (suspend (String) -> GeoPoint?)? = null,
 ) {
     val content: @Composable () -> Unit = {
-        Row(
+        BoxWithConstraints(
             modifier = if (useCardContainer) {
                 Modifier.height(320.dp).padding(16.dp)
             } else {
                 Modifier.fillMaxSize()
             },
+        ) {
+        val phone = isPhoneWidth(maxWidth)
+        val phoneSide = phoneMapSide(maxWidth)
+        Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Left: order info spread over the available height, then the status timeline.
+            // Left: order info spread over the available height. On a phone it takes all the width the map leaves.
             Column(
-                modifier = Modifier
-                    .weight(1.15f)
+                modifier = (if (phone) Modifier.weight(1f) else Modifier.weight(1.15f))
                     .fillMaxHeight(),
             ) {
                 Column(
@@ -181,7 +186,8 @@ private fun TrackingOrderContent(
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Normal,
                             color = CittaTextSecondary,
-                            maxLines = 1,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     order.deliveryAddress?.let {
@@ -238,15 +244,11 @@ private fun TrackingOrderContent(
                         }
                     }
                 }
-
-                Spacer(Modifier.height(14.dp))
-                StatusTimeline(status = order.status, modifier = Modifier.fillMaxWidth())
             }
 
             // Right: status pill, then the fixed mini map with a rounded border.
             Column(
-                modifier = Modifier
-                    .weight(1f)
+                modifier = (if (phone) Modifier.width(maxOf(phoneSide, PHONE_RIGHT_COLUMN_MIN)) else Modifier.weight(1f))
                     .fillMaxHeight(),
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -262,11 +264,11 @@ private fun TrackingOrderContent(
                         .fillMaxWidth(),
                     contentAlignment = Alignment.TopEnd,
                 ) {
-                    val side = miniMapSide(maxWidth, maxHeight, MINI_MAP_END_PADDING)
+                    val side = if (phone) minOf(phoneSide, maxHeight) else miniMapSide(maxWidth, maxHeight, MINI_MAP_END_PADDING)
                     OrderLocationMap(
                         mapsLink = order.mapsLink,
                         modifier = Modifier
-                            .padding(end = MINI_MAP_END_PADDING)
+                            .padding(end = if (phone) 0.dp else MINI_MAP_END_PADDING)
                             .size(side)
                             .clip(RoundedCornerShape(16.dp))
                             .border(1.dp, CittaTextSecondary.copy(alpha = 0.25f), RoundedCornerShape(16.dp)),
@@ -275,6 +277,11 @@ private fun TrackingOrderContent(
                     )
                 }
             }
+        }
+        Spacer(Modifier.height(14.dp))
+        // Across the whole card, not just under the information: three labels need the width.
+        StatusTimeline(status = order.status, modifier = Modifier.fillMaxWidth())
+        }
         }
     }
 
@@ -409,6 +416,26 @@ internal val MINI_MAP_END_PADDING = 28.dp
 
 /** The mini map is never bigger than this, however large the screen. */
 internal val MINI_MAP_MAX_SIDE = 260.dp
+
+/** The status pill ("En camino") needs this much width, so the right column is never narrower on a phone. */
+internal val PHONE_RIGHT_COLUMN_MIN = 100.dp
+
+/** A window narrower than this is a phone; from here on it is a tablet. */
+internal val PHONE_MAX_WIDTH = 600.dp
+
+/** On a phone the mini map is a small square that does not grow with the screen: it is a thumbnail to tap, not the content. */
+internal val PHONE_MAP_MAX_SIDE = 120.dp
+
+/** Below this the map would be too small to tap. */
+internal val PHONE_MAP_MIN_SIDE = 72.dp
+
+internal fun isPhoneWidth(width: Dp): Boolean = width < PHONE_MAX_WIDTH
+
+/**
+ * Side of the mini map on a phone: 36% of the row, between [PHONE_MAP_MIN_SIDE] and [PHONE_MAP_MAX_SIDE]. A wide
+ * phone gets the same map as a normal one (the width goes to the information), and a narrow one a smaller map.
+ */
+internal fun phoneMapSide(rowWidth: Dp): Dp = (rowWidth * 0.36f).coerceIn(PHONE_MAP_MIN_SIDE, PHONE_MAP_MAX_SIDE)
 
 /**
  * Side of the square mini map: the smaller of the width left (after the end margin) and the height
