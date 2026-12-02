@@ -70,6 +70,11 @@ import com.citta.driver.domain.orders.myShareKg
 import com.citta.driver.domain.orders.sharedLabel
 import com.citta.driver.domain.orders.GeoPoint
 import com.citta.driver.domain.orders.OrderLineItem
+import com.citta.driver.domain.orders.photoUrl
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import coil.compose.AsyncImage
 import com.citta.driver.domain.orders.OrderStatus
 import com.citta.driver.ui.home.IncidentFormDialog
 import com.citta.driver.ui.home.components.StatusPill
@@ -703,13 +708,31 @@ private fun ProductCard(item: OrderLineItem, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Reserved for the future product photo (fetched by product id).
+        // The product photo from the store or the catalog; a box icon while it loads, when it fails or when there is none.
         Box(
             modifier = Modifier
                 .size(46.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .border(2.dp, CittaPrimary, RoundedCornerShape(12.dp)),
-        )
+                .background(CittaPanelSurface)
+                .border(1.dp, CittaTextSecondary.copy(alpha = 0.2f), RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            val placeholder = rememberVectorPainter(Icons.Filled.Inventory2)
+            val photo = item.photoUrl
+            if (photo != null) {
+                AsyncImage(
+                    model = photo,
+                    contentDescription = item.descripcion,
+                    contentScale = ContentScale.Crop,
+                    placeholder = placeholder,
+                    error = placeholder,
+                    colorFilter = null,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Icon(Icons.Filled.Inventory2, contentDescription = null, tint = CittaTextSecondary, modifier = Modifier.size(22.dp))
+            }
+        }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = item.descripcion

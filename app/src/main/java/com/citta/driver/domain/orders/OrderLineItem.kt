@@ -23,3 +23,14 @@ data class OrderLineItem(
     /** Set only for legacy WooCommerce lines; null for dashboard/manual orders. */
     val productId: Int? = null,
 )
+
+/**
+ * The product photo to load, or null to show the placeholder: only a well-formed `https` address. The app does not load
+ * images over plain http (same rule as the tracker dashboard), and a blank or broken value is not worth a request.
+ */
+val OrderLineItem.photoUrl: String?
+    get() {
+        val raw = imageUrl?.trim().takeUnless { it.isNullOrEmpty() } ?: return null
+        val uri = runCatching { java.net.URI(raw) }.getOrNull() ?: return null
+        return raw.takeIf { uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank() }
+    }
