@@ -63,7 +63,7 @@ class OrderDetailViewModel @Inject constructor(
 
     /**
      * The staff completed this order in the tracker while the screen was open, which is when the
-     * payment officially counts. The screen shows "Pedido completado" and returns to Home. It is
+     * payment officially counts. The screen returns straight to Home. It is
      * never set for an order that was already completed when the screen opened.
      */
     var completionAnnounced by mutableStateOf(false)
