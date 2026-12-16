@@ -27,4 +27,6 @@ open class NotImplementedApi : CittaApi {
     override suspend fun getPedidoEvents(orderId: Int): ApiResponse<List<OrderEventDto>> = nope("getPedidoEvents")
     override suspend fun resolveGeo(url: String): ApiResponse<GeoPointDto> = nope("resolveGeo")
     override suspend fun getTrackingSnapshot(orderId: Int): ApiResponse<TrackingSnapshotDto> = nope("getTrackingSnapshot")
+
+    override suspend fun reportLocationStatus(request: LocationStatusRequest): ApiResponse<Any> = nope("reportLocationStatus")
 }

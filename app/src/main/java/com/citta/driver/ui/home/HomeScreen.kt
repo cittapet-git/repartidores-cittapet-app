@@ -1,5 +1,7 @@
 package com.citta.driver.ui.home
 
+import android.location.LocationManager
+import androidx.core.location.LocationManagerCompat
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -167,6 +169,39 @@ fun HomeScreen(
     }
 
     var pendingTrackingStart by remember { mutableStateOf(false) }
+    var locationBlock by remember { mutableStateOf<LocationBlock?>(null) }
+    locationBlock?.let { block ->
+        AlertDialog(
+            onDismissRequest = { locationBlock = null },
+            title = { Text("Activa tu ubicación para iniciar el turno") },
+            text = {
+                Text(
+                    when (block) {
+                        LocationBlock.PERMISSION ->
+                            "En Ajustes, entra a Permisos > Ubicación y permite la ubicación precisa."
+                        LocationBlock.DEVICE_OFF ->
+                            "El GPS del teléfono está apagado. Enciéndelo y vuelve a tocar Iniciar turno."
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    locationBlock = null
+                    val intent = when (block) {
+                        LocationBlock.PERMISSION -> Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", context.packageName, null),
+                        )
+                        LocationBlock.DEVICE_OFF -> Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                    }
+                    context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }) { Text("Abrir Ajustes") }
+            },
+            dismissButton = {
+                TextButton(onClick = { locationBlock = null }) { Text("Cancelar") }
+            },
+        )
+    }
     var rotatingOrderIndex by remember(viewModel.orders) { mutableStateOf(0) }
     var rotatingRecentOrderIndex by remember(viewModel.recentOrders) { mutableStateOf(0) }
     val locationPermissionLauncher = rememberLauncherForActivityResult(
@@ -577,7 +612,19 @@ fun HomeScreen(
                 ShiftToggleButton(
                     isOnShift = viewModel.shiftState == ShiftState.ON_SHIFT,
                     shiftError = viewModel.shiftError,
-                    onToggle = viewModel::toggleShift,
+                    onToggle = {
+                        val starting = viewModel.shiftState != ShiftState.ON_SHIFT
+                        when {
+                            !starting -> viewModel.toggleShift()
+                            !hasLocationPermission(context) -> {
+                                locationBlock = LocationBlock.PERMISSION
+                            }
+                            !isDeviceLocationOn(context) -> {
+                                locationBlock = LocationBlock.DEVICE_OFF
+                            }
+                            else -> viewModel.toggleShift()
+                        }
+                    },
                 )
             }
         }
@@ -720,6 +767,14 @@ internal fun initialsOf(name: String?): String =
         ?.mapNotNull { it.firstOrNull()?.uppercaseChar() }
         ?.joinToString("")
         ?: ""
+
+/** Why "Iniciar turno" cannot go ahead yet. */
+private enum class LocationBlock { PERMISSION, DEVICE_OFF }
+
+private fun isDeviceLocationOn(context: Context): Boolean =
+    LocationManagerCompat.isLocationEnabled(
+        context.getSystemService(Context.LOCATION_SERVICE) as LocationManager,
+    )
 
 internal fun hasLocationPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==

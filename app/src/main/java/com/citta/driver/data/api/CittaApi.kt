@@ -224,6 +224,10 @@ interface CittaApi {
     @POST("/api/v1/driver/location")
     suspend fun recordLocation(@Body request: LocationRequest): ApiResponse<TrackingSnapshotDto>
 
+    /** Tells the tracker that the driver turned the location off (or back on) during the shift. */
+    @POST("/api/v1/driver/location-status")
+    suspend fun reportLocationStatus(@Body request: LocationStatusRequest): ApiResponse<Any>
+
     // ─── Aligned active-order endpoints (Slice 2) ───────────────────────────────
     @GET("/api/v1/driver/pedidos-activos")
     suspend fun getActiveOrders(): ApiResponse<List<PedidoDto>>
