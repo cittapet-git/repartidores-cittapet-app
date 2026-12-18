@@ -4,6 +4,8 @@ import com.citta.driver.data.api.OrderItemDto
 import com.citta.driver.data.api.PedidoDto
 import com.citta.driver.domain.orders.ActiveOrder
 import com.citta.driver.domain.orders.CoDriver
+import com.citta.driver.domain.orders.DeadlineStage
+import com.citta.driver.domain.orders.DriverDeadline
 import com.citta.driver.domain.orders.OrderLineItem
 import com.citta.driver.domain.orders.OrderStatus
 import com.google.gson.JsonElement
@@ -34,6 +36,10 @@ fun PedidoDto.toActiveOrder(): ActiveOrder = ActiveOrder(
     tipoPedido = tipo_pedido,
     coDrivers = co_drivers.orEmpty().map { CoDriver(id = it.id, name = it.name) },
     arrivedDriverUserIds = arrived_driver_user_ids,
+    deadlines = driver_deadlines.orEmpty().mapNotNull { dto ->
+        val stage = DeadlineStage.entries.firstOrNull { it.wire == dto.stage } ?: return@mapNotNull null
+        DriverDeadline(dto.driver_user_id, stage, dto.expires_in)
+    },
 )
 
 /**

@@ -43,6 +43,8 @@ data class ActiveOrder(
     val coDrivers: List<CoDriver> = emptyList(),
     /** Who already announced the arrival; null when the backend does not send it (the action is not offered). */
     val arrivedDriverUserIds: List<Int>? = null,
+    /** The running clock of each driver; only the single-order answers carry it. */
+    val deadlines: List<DriverDeadline> = emptyList(),
 ) {
     val isShared: Boolean get() = assignedDriverUserIds.size > 1
 

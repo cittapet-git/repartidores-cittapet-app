@@ -1,5 +1,7 @@
 package com.citta.driver.ui.orderdetail
 
+import com.google.maps.android.compose.CameraPositionState
+import com.google.maps.android.compose.MarkerState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.citta.driver.domain.orders.ActiveOrder
+import com.citta.driver.domain.orders.DriverDeadline
 import com.citta.driver.domain.orders.diligenciaLabel
 import com.citta.driver.domain.orders.formatKg
 import com.citta.driver.domain.orders.myShareKg
@@ -92,8 +95,6 @@ import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
-import com.google.maps.android.compose.rememberCameraPositionState
-import com.google.maps.android.compose.rememberMarkerState
 
 private val SHEET_PEEK_HEIGHT = 320.dp
 
@@ -242,6 +243,7 @@ private fun OrderDetailBody(
                 sheetContent = {
                     OrderSheet(
                         order = order,
+                        deadline = viewModel.myDeadline,
                         actionInFlight = viewModel.actionInFlight,
                         actionError = viewModel.actionError,
                         incidentSubmitted = viewModel.incidentSubmitted,
@@ -261,6 +263,13 @@ private fun OrderDetailBody(
             ) {
                 Box(Modifier.fillMaxSize()) {
                     MapBackground(destination = viewModel.destination, onOpenMapsLink = openMaps)
+                    DeadlineNotice(
+                        deadline = viewModel.myDeadline,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .windowInsetsPadding(WindowInsets.statusBars)
+                            .padding(start = 16.dp, end = 16.dp, top = 68.dp),
+                    )
                     BackButton(
                         onBack = onBack,
                         modifier = Modifier
@@ -331,9 +340,10 @@ private fun DestinationMap(
     onMarkerClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val markerState = rememberMarkerState(position = destination)
-    val cameraPositionState = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(destination, 16f)
+    // Keyed by the point: when the tracker changes it, marker and camera move.
+    val markerState = remember(destination) { MarkerState(position = destination) }
+    val cameraPositionState = remember(destination) {
+        CameraPositionState(position = CameraPosition.fromLatLngZoom(destination, 16f))
     }
 
     GoogleMap(
@@ -402,6 +412,7 @@ private fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 private fun OrderSheet(
     order: ActiveOrder,
+    deadline: DriverDeadline?,
     actionInFlight: Boolean,
     actionError: String?,
     incidentSubmitted: Boolean,
@@ -426,6 +437,8 @@ private fun OrderSheet(
             .padding(start = 18.dp, end = 18.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        deadline?.let { CountdownCard(it) }
+
         StatusActionButton(
             status = order.status,
             inFlight = actionInFlight,
