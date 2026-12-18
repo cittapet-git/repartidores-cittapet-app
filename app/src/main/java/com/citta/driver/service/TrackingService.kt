@@ -12,7 +12,16 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.location.LocationManager
 import android.os.SystemClock
+import androidx.core.location.LocationManagerCompat
+import com.citta.driver.data.api.CittaApi
+import com.citta.driver.data.api.LocationStatusRequest
+import com.citta.driver.domain.tracking.LocationStatusReporter
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import com.citta.driver.domain.driver.ShiftState
@@ -53,7 +62,11 @@ class TrackingService : Service() {
     @Inject
     lateinit var logger: Logger
 
+    @Inject
+    lateinit var api: CittaApi
+
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var locationStatusJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -63,6 +76,7 @@ class TrackingService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             localShiftStore.setDesiredShiftState(ShiftState.OFF_SHIFT)
+            locationStatusJob?.cancel()
             sessionController.stop()
             stopForegroundCompat()
             stopSelf()
@@ -86,13 +100,34 @@ class TrackingService : Service() {
 
         localShiftStore.setDesiredShiftState(ShiftState.ON_SHIFT)
         sessionController.start(serviceScope)
+        watchLocationStatus()
         // If the session ends while tracking (the token is cleared on a 401), stop instead of uploading without one.
         sessionGuard.watch(serviceScope) { endBecauseSessionLost() }
         return START_STICKY
     }
 
+    /** While on shift, tells the tracker when the driver turns the location off or back on. */
+    private fun watchLocationStatus() {
+        if (locationStatusJob?.isActive == true) return
+        val reporter = LocationStatusReporter { enabled ->
+            api.reportLocationStatus(LocationStatusRequest(enabled))
+        }
+        locationStatusJob = serviceScope.launch {
+            while (isActive) {
+                reporter.check(locationOn = isLocationOn())
+                delay(LOCATION_STATUS_CHECK_MS)
+            }
+        }
+    }
+
+    private fun isLocationOn(): Boolean {
+        val manager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        return LocationManagerCompat.isLocationEnabled(manager) && hasLocationPermission()
+    }
+
     private fun endBecauseSessionLost() {
         logger.warn(TAG, "Session ended; stopping tracking.")
+        locationStatusJob?.cancel()
         sessionController.stop()
         stopForegroundCompat()
         stopSelf()
@@ -180,5 +215,6 @@ class TrackingService : Service() {
         private const val TAG = "TrackingService"
         private const val REARM_REQUEST_CODE = 4711
         private const val REARM_DELAY_MS = 2_000L
+        private const val LOCATION_STATUS_CHECK_MS = 10_000L
     }
 }

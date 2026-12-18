@@ -21,10 +21,13 @@ open class NotImplementedApi : CittaApi {
     override suspend fun getHistorial(year: Int, month: Int): ApiResponse<List<PedidoDto>> = nope("getHistorial")
     override suspend fun searchHistorial(query: String): ApiResponse<List<PedidoDto>> = nope("searchHistorial")
     override suspend fun iniciarViaje(orderId: Int): ApiResponse<PedidoDto> = nope("iniciarViaje")
+    override suspend fun enPuntoDeEntrega(orderId: Int): ApiResponse<PedidoDto> = nope("enPuntoDeEntrega")
     override suspend fun marcarEntregado(orderId: Int): ApiResponse<PedidoDto> = nope("marcarEntregado")
     override suspend fun reportIncident(orderId: Int, request: IncidentRequest): ApiResponse<IncidentDto> = nope("reportIncident")
     override suspend fun getPedidoDetail(orderId: Int): PedidoDetailResponse = nope("getPedidoDetail")
     override suspend fun getPedidoEvents(orderId: Int): ApiResponse<List<OrderEventDto>> = nope("getPedidoEvents")
     override suspend fun resolveGeo(url: String): ApiResponse<GeoPointDto> = nope("resolveGeo")
     override suspend fun getTrackingSnapshot(orderId: Int): ApiResponse<TrackingSnapshotDto> = nope("getTrackingSnapshot")
+
+    override suspend fun reportLocationStatus(request: LocationStatusRequest): ApiResponse<Any> = nope("reportLocationStatus")
 }

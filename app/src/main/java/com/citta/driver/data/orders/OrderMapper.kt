@@ -33,6 +33,7 @@ fun PedidoDto.toActiveOrder(): ActiveOrder = ActiveOrder(
     updatedAt = updated_at,
     tipoPedido = tipo_pedido,
     coDrivers = co_drivers.orEmpty().map { CoDriver(id = it.id, name = it.name) },
+    arrivedDriverUserIds = arrived_driver_user_ids,
 )
 
 /**

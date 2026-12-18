@@ -11,4 +11,6 @@ data class IncidentInput(
     val tipo: String,
     val descripcion: String? = null,
     val metadata: Map<String, Any>? = null,
+    /** JPEG taken with the camera, base64. */
+    val foto: String? = null,
 )

@@ -161,6 +161,8 @@ data class PedidoDto(
      * leave a non-null list null and crash the mapper.
      */
     val delivered_driver_user_ids: List<Int>? = null,
+    /** Who already announced the arrival at the drop-off point. Nullable: an older backend omits it. */
+    val arrived_driver_user_ids: List<Int>? = null,
     /** The other drivers on a shared order (id and name only). Nullable: an older backend omits it. */
     val co_drivers: List<CoDriverDto>? = null,
     val created_at: String? = null,
@@ -172,6 +174,7 @@ data class IncidentRequest(
     val tipo: String,
     val descripcion: String? = null,
     val metadata: Map<String, Any>? = null,
+    val foto: String? = null,
 )
 
 /** Lean projection of the created incident (`{ "data": <incident> }`). */
@@ -224,6 +227,10 @@ interface CittaApi {
     @POST("/api/v1/driver/location")
     suspend fun recordLocation(@Body request: LocationRequest): ApiResponse<TrackingSnapshotDto>
 
+    /** Tells the tracker that the driver turned the location off (or back on) during the shift. */
+    @POST("/api/v1/driver/location-status")
+    suspend fun reportLocationStatus(@Body request: LocationStatusRequest): ApiResponse<Any>
+
     // ─── Aligned active-order endpoints (Slice 2) ───────────────────────────────
     @GET("/api/v1/driver/pedidos-activos")
     suspend fun getActiveOrders(): ApiResponse<List<PedidoDto>>
@@ -247,6 +254,9 @@ interface CittaApi {
 
     @POST("/api/v1/pedidos/{id}/iniciar-viaje")
     suspend fun iniciarViaje(@Path("id") orderId: Int): ApiResponse<PedidoDto>
+
+    @POST("/api/v1/pedidos/{id}/en-punto-de-entrega")
+    suspend fun enPuntoDeEntrega(@Path("id") orderId: Int): ApiResponse<PedidoDto>
 
     @POST("/api/v1/pedidos/{id}/marcar-entregado")
     suspend fun marcarEntregado(@Path("id") orderId: Int): ApiResponse<PedidoDto>
