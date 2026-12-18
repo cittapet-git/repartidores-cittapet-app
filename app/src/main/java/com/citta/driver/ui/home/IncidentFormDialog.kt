@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
  * Incident form for one order. `tipo` is required and free-form; `descripcion` is optional.
  * Allowed before trip start because the backend only checks assignment.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IncidentFormDialog(
     orderRef: String,
