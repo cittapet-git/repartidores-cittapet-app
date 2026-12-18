@@ -16,6 +16,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.toResponseBody
+import retrofit2.HttpException
+import retrofit2.Response
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -133,9 +136,11 @@ class OrderDetailViewModelTest {
         var calls = 0
             private set
         var failNext = false
+        var failWith: Throwable? = null
 
         override suspend fun getOrderDetail(orderId: Int): ActiveOrder {
             calls += 1
+            failWith?.let { throw it }
             if (failNext) {
                 failNext = false
                 throw RuntimeException("offline")
@@ -191,6 +196,39 @@ class OrderDetailViewModelTest {
         advanceTimeBy(1_000)
         assertTrue("the next refresh still sees the completion", vm.completionAnnounced)
         watcher.cancel()
+    }
+
+    private fun httpError(code: Int) = HttpException(Response.error<Unit>(code, "".toResponseBody(null)))
+
+    @Test
+    fun `a 404 refresh means the order is no longer assigned and stops the watch`() = runTest {
+        val repo = SequenceDriverRepository(listOf(orderWith(OrderStatus.ASSIGNED)))
+        val vm = OrderDetailViewModel(repo, FakeDriverProfileStore(DriverUser(7, "Ana", null, "repartidor", null)))
+        vm.load(1)
+        advanceUntilIdle()
+        val watcher = launch { vm.watchForCompletion(intervalMs = 1_000) }
+
+        repo.failWith = httpError(500)
+        advanceTimeBy(1_100)
+        assertFalse(vm.orderUnavailable)
+
+        repo.failWith = httpError(404)
+        advanceTimeBy(1_000)
+        assertTrue(vm.orderUnavailable)
+        assertTrue(watcher.isCompleted)
+    }
+
+    @Test
+    fun `a 404 on the initial load reports the order as unavailable instead of an error`() = runTest {
+        val repo = SequenceDriverRepository(listOf(orderWith(OrderStatus.ASSIGNED)))
+        repo.failWith = httpError(404)
+        val vm = OrderDetailViewModel(repo, FakeDriverProfileStore(DriverUser(7, "Ana", null, "repartidor", null)))
+
+        vm.load(1)
+        advanceUntilIdle()
+
+        assertTrue(vm.orderUnavailable)
+        assertNull(vm.error)
     }
 
     @Test

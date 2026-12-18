@@ -33,6 +33,8 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.ReportProblem
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.Button
@@ -104,7 +106,8 @@ private const val COMPLETED_MESSAGE_MS = 1_500L
 /**
  * Order detail. While it is open it also watches for the staff completing the order in the tracker:
  * that is when the payment officially counts, so the driver sees "Pedido completado" for 2 seconds
- * and is taken back to Home ([onCompleted]).
+ * and is taken back to Home ([onCompleted]). An order that stops being this driver's shows a
+ * dialog that also leads back to Home.
  */
 @Composable
 fun OrderDetailScreen(
@@ -124,6 +127,14 @@ fun OrderDetailScreen(
                 delay(COMPLETED_MESSAGE_MS)
                 onCompleted()
             }
+        }
+
+        if (viewModel.orderUnavailable) {
+            AlertDialog(
+                onDismissRequest = onCompleted,
+                text = { Text("Este pedido ya no está asignado a ti.") },
+                confirmButton = { TextButton(onClick = onCompleted) { Text("Aceptar") } },
+            )
         }
     }
 }

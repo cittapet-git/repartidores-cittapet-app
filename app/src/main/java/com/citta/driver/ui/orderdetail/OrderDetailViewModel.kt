@@ -11,6 +11,7 @@ import com.citta.driver.domain.orders.ActiveOrder
 import com.citta.driver.domain.orders.DriverDeadline
 import com.citta.driver.domain.orders.GeoPoint
 import com.citta.driver.domain.orders.IncidentInput
+import com.citta.driver.domain.orders.IncidentType
 import com.citta.driver.domain.orders.OrderStatus
 import com.citta.driver.domain.orders.parseMapsLinkLatLng
 import com.citta.driver.domain.profile.DriverProfileStore
@@ -18,6 +19,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
 
 @HiltViewModel
 class OrderDetailViewModel @Inject constructor(
@@ -84,6 +86,10 @@ class OrderDetailViewModel @Inject constructor(
     var completionAnnounced by mutableStateOf(false)
         private set
 
+    /** The server answered 404: the order was reassigned or removed. */
+    var orderUnavailable by mutableStateOf(false)
+        private set
+
     // Incident form draft.
     var incidentFormOpen by mutableStateOf(false)
         private set
@@ -96,10 +102,11 @@ class OrderDetailViewModel @Inject constructor(
             error = null
             order = null
             destination = null
+            orderUnavailable = false
             runCatching { driverRepository.getOrderDetail(orderId) }
                 .onSuccess { order = it }
                 .onFailure {
-                    error = "Reintenta en unos segundos."
+                    if (it.isNotFound()) markUnavailable() else error = "Reintenta en unos segundos."
                 }
             isLoading = false
             resolveDestination()
@@ -108,14 +115,20 @@ class OrderDetailViewModel @Inject constructor(
 
     /**
      * Keeps the open order fresh and announces when it becomes `completed`. Runs until the caller's
-     * coroutine is cancelled (the screen leaving the composition). A failed refresh changes nothing
+     * coroutine is cancelled (the screen leaving the composition). A 404 means the order is no longer
+     * this driver's: it sets [orderUnavailable] and stops. Any other failed refresh changes nothing
      * and is retried on the next tick; it never shows an error.
      */
     suspend fun watchForCompletion(intervalMs: Long = COMPLETION_POLL_MS) {
         while (true) {
             delay(intervalMs)
             val previous = order ?: continue
-            val fresh = runCatching { driverRepository.getOrderDetail(previous.id) }.getOrNull() ?: continue
+            val result = runCatching { driverRepository.getOrderDetail(previous.id) }
+            if (result.exceptionOrNull()?.isNotFound() == true) {
+                markUnavailable()
+                return
+            }
+            val fresh = result.getOrNull() ?: continue
             order = fresh
             // The tracker can move the delivery point while the order is open.
             if (previous.mapsLink != fresh.mapsLink) {
@@ -127,6 +140,13 @@ class OrderDetailViewModel @Inject constructor(
             }
         }
     }
+
+    private fun markUnavailable() {
+        incidentFormOpen = false
+        orderUnavailable = true
+    }
+
+    private fun Throwable.isNotFound() = this is HttpException && code() == 404
 
     /**
      * Best-effort delivery-location resolution: try the on-device parser first (no network),
@@ -175,7 +195,11 @@ class OrderDetailViewModel @Inject constructor(
         val current = order ?: return
         val tipo = incidentTipo.trim()
         if (tipo.isEmpty()) {
-            actionError = "Indica el tipo de incidencia."
+            actionError = "Selecciona el tipo de incidencia."
+            return
+        }
+        if (tipo == IncidentType.OTHER.code && incidentDescripcion.isBlank()) {
+            actionError = "Describe la incidencia."
             return
         }
         val input = IncidentInput(
