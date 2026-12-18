@@ -163,10 +163,18 @@ data class PedidoDto(
     val delivered_driver_user_ids: List<Int>? = null,
     /** Who already announced the arrival at the drop-off point. Nullable: an older backend omits it. */
     val arrived_driver_user_ids: List<Int>? = null,
+    /** Nullable: lists and older backends omit it. */
+    val driver_deadlines: List<DriverDeadlineDto>? = null,
     /** The other drivers on a shared order (id and name only). Nullable: an older backend omits it. */
     val co_drivers: List<CoDriverDto>? = null,
     val created_at: String? = null,
     val updated_at: String? = null,
+)
+
+data class DriverDeadlineDto(
+    val driver_user_id: Int = 0,
+    val stage: String? = null,
+    val expires_in: Int = 0,
 )
 
 /** Request body for `POST /api/v1/pedidos/{id}/incidentes`. `tipo` required; the rest optional. */

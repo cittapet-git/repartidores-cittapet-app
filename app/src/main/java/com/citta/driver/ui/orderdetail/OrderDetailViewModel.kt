@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.citta.driver.domain.driver.DriverRepository
 import com.citta.driver.domain.orders.ActiveOrder
+import com.citta.driver.domain.orders.DriverDeadline
 import com.citta.driver.domain.orders.GeoPoint
 import com.citta.driver.domain.orders.IncidentInput
 import com.citta.driver.domain.orders.OrderStatus
@@ -50,6 +51,13 @@ class OrderDetailViewModel @Inject constructor(
         get() {
             val userId = profileStore.peek()?.id ?: return false
             return order?.canAnnounceArrival(userId) == true
+        }
+
+    /** The clock running for this driver, if any. */
+    val myDeadline: DriverDeadline?
+        get() {
+            val userId = profileStore.peek()?.id ?: return null
+            return order?.deadlines?.firstOrNull { it.driverUserId == userId }
         }
 
     var isLoading by mutableStateOf(true)
@@ -109,6 +117,11 @@ class OrderDetailViewModel @Inject constructor(
             val previous = order ?: continue
             val fresh = runCatching { driverRepository.getOrderDetail(previous.id) }.getOrNull() ?: continue
             order = fresh
+            // The tracker can move the delivery point while the order is open.
+            if (previous.mapsLink != fresh.mapsLink) {
+                destination = null
+                resolveDestination()
+            }
             if (previous.status != OrderStatus.COMPLETED && fresh.status == OrderStatus.COMPLETED) {
                 completionAnnounced = true
             }
