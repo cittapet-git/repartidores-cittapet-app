@@ -525,21 +525,13 @@ private fun StatusButtonFor(
                 onClick = onStartTrip,
             )
 
+            // "Marcar entregado" only shows up once the arrival is announced.
             OrderStatus.IN_TRANSIT -> if (canAnnounceArrival) {
                 StatePrimaryButton(
                     label = "Estoy en el punto de entrega",
                     inFlight = inFlight,
                     onClick = onArrive,
                 )
-                // Announcing the arrival is not required to deliver.
-                OutlinedButton(
-                    onClick = onMarkDelivered,
-                    enabled = !inFlight,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(18.dp),
-                ) {
-                    Text("Marcar entregado", color = CittaPrimary)
-                }
             } else {
                 StatePrimaryButton(
                     label = "Marcar entregado",
