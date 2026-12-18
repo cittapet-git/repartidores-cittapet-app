@@ -49,6 +49,9 @@ class DefaultDriverRepository(
     override suspend fun startTrip(orderId: Int): ActiveOrder =
         api.iniciarViaje(orderId).data.toActiveOrder()
 
+    override suspend fun arriveAtDropoff(orderId: Int): ActiveOrder =
+        api.enPuntoDeEntrega(orderId).data.toActiveOrder()
+
     override suspend fun markDelivered(orderId: Int): ActiveOrder =
         api.marcarEntregado(orderId).data.toActiveOrder()
 

@@ -161,6 +161,8 @@ data class PedidoDto(
      * leave a non-null list null and crash the mapper.
      */
     val delivered_driver_user_ids: List<Int>? = null,
+    /** Who already announced the arrival at the drop-off point. Nullable: an older backend omits it. */
+    val arrived_driver_user_ids: List<Int>? = null,
     /** The other drivers on a shared order (id and name only). Nullable: an older backend omits it. */
     val co_drivers: List<CoDriverDto>? = null,
     val created_at: String? = null,
@@ -251,6 +253,9 @@ interface CittaApi {
 
     @POST("/api/v1/pedidos/{id}/iniciar-viaje")
     suspend fun iniciarViaje(@Path("id") orderId: Int): ApiResponse<PedidoDto>
+
+    @POST("/api/v1/pedidos/{id}/en-punto-de-entrega")
+    suspend fun enPuntoDeEntrega(@Path("id") orderId: Int): ApiResponse<PedidoDto>
 
     @POST("/api/v1/pedidos/{id}/marcar-entregado")
     suspend fun marcarEntregado(@Path("id") orderId: Int): ApiResponse<PedidoDto>

@@ -41,10 +41,15 @@ data class ActiveOrder(
     val tipoPedido: String? = null,
     /** The other drivers on a shared order (name only, so the driver knows who he shares it with). */
     val coDrivers: List<CoDriver> = emptyList(),
+    /** Who already announced the arrival; null when the backend does not send it (the action is not offered). */
+    val arrivedDriverUserIds: List<Int>? = null,
 ) {
     val isShared: Boolean get() = assignedDriverUserIds.size > 1
 
     fun hasDelivered(userId: Int): Boolean = userId in deliveredDriverUserIds
+
+    fun canAnnounceArrival(userId: Int): Boolean =
+        status == OrderStatus.IN_TRANSIT && arrivedDriverUserIds?.contains(userId) == false
 }
 
 /** Another driver on a shared order. */
