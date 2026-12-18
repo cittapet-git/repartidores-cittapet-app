@@ -3,10 +3,15 @@ package com.citta.driver.ui.home
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,12 +31,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.citta.driver.domain.orders.IncidentType
 
 /**
- * Incident form for one order. `tipo` is required and free-form; `descripcion` is optional.
+ * Incident form for one order. `tipo` is required and picked from [IncidentType]; `descripcion`
+ * is optional except for "Otro".
  * Allowed before trip start because the backend only checks assignment.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun IncidentFormDialog(
     orderRef: String,
@@ -57,23 +64,22 @@ fun IncidentFormDialog(
         onDismissRequest = onDismiss,
         title = { Text("Reportar incidencia · $orderRef") },
         text = {
-            Column {
-                OutlinedTextField(
-                    value = tipo,
-                    onValueChange = onTipoChange,
-                    label = { Text("Tipo (obligatorio)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                FilterChip(
-                    selected = tipo == "lluvia",
-                    onClick = { onTipoChange(if (tipo == "lluvia") "" else "lluvia") },
-                    label = { Text("Lluvia") },
-                )
+            // Scrolls: chips, description and photo do not fit on small screens.
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IncidentType.entries.forEach { type ->
+                        FilterChip(
+                            selected = tipo == type.code,
+                            onClick = { onTipoChange(type.code) },
+                            label = { Text(type.title) },
+                            enabled = !inFlight,
+                        )
+                    }
+                }
                 OutlinedTextField(
                     value = descripcion,
                     onValueChange = onDescripcionChange,
-                    label = { Text("Descripción (opcional)") },
+                    label = { Text(if (tipo == IncidentType.OTHER.code) "Descripción" else "Descripción (opcional)") },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
@@ -104,7 +110,7 @@ fun IncidentFormDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onSubmit(photo?.let(IncidentPhoto::encode)) }, enabled = !inFlight && tipo.isNotBlank()) { Text("Enviar") }
+            Button(onClick = { onSubmit(photo?.let(IncidentPhoto::encode)) }, enabled = !inFlight) { Text("Enviar") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !inFlight) { Text("Cancelar") }
