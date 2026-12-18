@@ -174,6 +174,7 @@ data class IncidentRequest(
     val tipo: String,
     val descripcion: String? = null,
     val metadata: Map<String, Any>? = null,
+    val foto: String? = null,
 )
 
 /** Lean projection of the created incident (`{ "data": <incident> }`). */

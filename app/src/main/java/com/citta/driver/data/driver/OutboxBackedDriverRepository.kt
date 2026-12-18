@@ -28,6 +28,8 @@ class OutboxBackedDriverRepository(
         withOfflineQueue({ OutboxAction.MarkDelivered(keyFactory(), orderId) }) { delegate.markDelivered(orderId) }
 
     override suspend fun reportIncident(orderId: Int, input: IncidentInput) {
+        // A photo is too big for the offline queue: without signal the driver sees the error and sends it again.
+        if (input.foto != null) return delegate.reportIncident(orderId, input)
         withOfflineQueue({
             OutboxAction.Incident(
                 idempotencyKey = keyFactory(),
