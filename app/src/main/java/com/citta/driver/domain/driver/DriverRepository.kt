@@ -44,6 +44,12 @@ interface DriverRepository {
     /** `POST /pedidos/{id}/iniciar-viaje` (`asignado -> en_camino`); returns the refreshed order. */
     suspend fun startTrip(orderId: Int): ActiveOrder
 
+    /**
+     * `POST /pedidos/{id}/en-punto-de-entrega`; returns the refreshed order. Not queued offline: the server
+     * times the customer's wait from the moment it receives it.
+     */
+    suspend fun arriveAtDropoff(orderId: Int): ActiveOrder = throw NotImplementedError()
+
     /** `POST /pedidos/{id}/marcar-entregado`; returns the refreshed order. */
     suspend fun markDelivered(orderId: Int): ActiveOrder
 

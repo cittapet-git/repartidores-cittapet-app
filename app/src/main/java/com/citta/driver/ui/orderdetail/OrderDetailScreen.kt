@@ -250,6 +250,8 @@ private fun OrderDetailBody(
                         callEnabled = phoneDigits != null,
                         onStartTrip = viewModel::startTrip,
                         onMarkDelivered = viewModel::markDelivered,
+                        canAnnounceArrival = viewModel.canAnnounceArrival,
+                        onArrive = viewModel::arriveAtDropoff,
                         ownPartDelivered = viewModel.ownPartDelivered,
                         onReportIncident = viewModel::openIncidentForm,
                         onWhatsApp = openWhatsApp,
@@ -408,6 +410,8 @@ private fun OrderSheet(
     callEnabled: Boolean,
     onStartTrip: () -> Unit,
     onMarkDelivered: () -> Unit,
+    canAnnounceArrival: Boolean,
+    onArrive: () -> Unit,
     ownPartDelivered: Boolean,
     onReportIncident: () -> Unit,
     onWhatsApp: () -> Unit,
@@ -428,6 +432,8 @@ private fun OrderSheet(
             error = actionError,
             onStartTrip = onStartTrip,
             onMarkDelivered = onMarkDelivered,
+            canAnnounceArrival = canAnnounceArrival,
+            onArrive = onArrive,
             ownPartDelivered = ownPartDelivered,
         )
 
@@ -462,6 +468,8 @@ private fun StatusActionButton(
     error: String?,
     onStartTrip: () -> Unit,
     onMarkDelivered: () -> Unit,
+    canAnnounceArrival: Boolean,
+    onArrive: () -> Unit,
     ownPartDelivered: Boolean,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -479,7 +487,7 @@ private fun StatusActionButton(
                 )
             }
 
-            else -> StatusButtonFor(status, inFlight, onStartTrip, onMarkDelivered)
+            else -> StatusButtonFor(status, inFlight, onStartTrip, onMarkDelivered, canAnnounceArrival, onArrive)
         }
         error?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
@@ -493,6 +501,8 @@ private fun StatusButtonFor(
     inFlight: Boolean,
     onStartTrip: () -> Unit,
     onMarkDelivered: () -> Unit,
+    canAnnounceArrival: Boolean,
+    onArrive: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (status) {
@@ -502,11 +512,28 @@ private fun StatusButtonFor(
                 onClick = onStartTrip,
             )
 
-            OrderStatus.IN_TRANSIT -> StatePrimaryButton(
-                label = "Llegué · Marcar entregado",
-                inFlight = inFlight,
-                onClick = onMarkDelivered,
-            )
+            OrderStatus.IN_TRANSIT -> if (canAnnounceArrival) {
+                StatePrimaryButton(
+                    label = "Estoy en el punto de entrega",
+                    inFlight = inFlight,
+                    onClick = onArrive,
+                )
+                // Announcing the arrival is not required to deliver.
+                OutlinedButton(
+                    onClick = onMarkDelivered,
+                    enabled = !inFlight,
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = RoundedCornerShape(18.dp),
+                ) {
+                    Text("Marcar entregado", color = CittaPrimary)
+                }
+            } else {
+                StatePrimaryButton(
+                    label = "Marcar entregado",
+                    inFlight = inFlight,
+                    onClick = onMarkDelivered,
+                )
+            }
 
             OrderStatus.DELIVERED, OrderStatus.COMPLETED -> Text(
                 text = "Pedido entregado",

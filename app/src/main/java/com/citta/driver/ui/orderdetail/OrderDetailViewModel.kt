@@ -45,6 +45,13 @@ class OrderDetailViewModel @Inject constructor(
             return order?.hasDelivered(userId) == true
         }
 
+    /** The driver is on the way and has not announced the arrival yet. */
+    val canAnnounceArrival: Boolean
+        get() {
+            val userId = profileStore.peek()?.id ?: return false
+            return order?.canAnnounceArrival(userId) == true
+        }
+
     var isLoading by mutableStateOf(true)
         private set
     var error by mutableStateOf<String?>(null)
@@ -125,6 +132,11 @@ class OrderDetailViewModel @Inject constructor(
     /** Move the order from `assigned` to `in_transit` (recogido en tienda, en camino). */
     fun startTrip() = runAction { id ->
         order = driverRepository.startTrip(id)
+    }
+
+    /** "En punto de entrega": from here the server counts how long the customer takes to come down. */
+    fun arriveAtDropoff() = runAction { id ->
+        order = driverRepository.arriveAtDropoff(id)
     }
 
     /** Move the order from `in_transit` to delivered (llegó / entregado). */
