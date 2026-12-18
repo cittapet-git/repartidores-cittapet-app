@@ -158,7 +158,7 @@ class OrderDetailViewModel @Inject constructor(
         incidentFormOpen = false
     }
 
-    fun submitIncident() {
+    fun submitIncident(photo: String? = null) {
         val current = order ?: return
         val tipo = incidentTipo.trim()
         if (tipo.isEmpty()) {
@@ -168,6 +168,7 @@ class OrderDetailViewModel @Inject constructor(
         val input = IncidentInput(
             tipo = tipo,
             descripcion = incidentDescripcion.trim().ifEmpty { null },
+            foto = photo,
         )
         actionInFlight = true
         actionError = null

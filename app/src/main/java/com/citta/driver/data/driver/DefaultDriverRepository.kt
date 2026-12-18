@@ -59,7 +59,7 @@ class DefaultDriverRepository(
         // Backend only checks assignment; a 422 (not assigned / order not found) propagates unchanged.
         api.reportIncident(
             orderId,
-            IncidentRequest(tipo = input.tipo, descripcion = input.descripcion, metadata = input.metadata),
+            IncidentRequest(tipo = input.tipo, descripcion = input.descripcion, metadata = input.metadata, foto = input.foto),
         )
     }
 
