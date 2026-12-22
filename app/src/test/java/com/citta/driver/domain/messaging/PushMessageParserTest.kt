@@ -37,6 +37,16 @@ class PushMessageParserTest {
     }
 
     @Test
+    fun `classifies the staff giving more time on a clock`() {
+        val message = PushMessageParser.parse(
+            mapOf("type" to "order_deadline_extended", "order_id" to "9"),
+        )
+
+        assertEquals(PushType.ORDER_DEADLINE_EXTENDED, message.type)
+        assertEquals(9, message.orderId)
+    }
+
+    @Test
     fun `classifies an incident data message and accepts the pedido_id key`() {
         val message = PushMessageParser.parse(
             mapOf("type" to "incident", "pedido_id" to "13"),
