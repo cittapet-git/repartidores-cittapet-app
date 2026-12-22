@@ -14,6 +14,8 @@ enum class PushType {
     ORDER_REASSIGNED,
     ORDER_SHARED,
     INCIDENT,
+    /** The staff gave this driver more time on the clock that is running; the open order reloads. */
+    ORDER_DEADLINE_EXTENDED,
     UNKNOWN,
 }
 

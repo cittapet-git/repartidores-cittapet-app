@@ -117,6 +117,7 @@ fun OrderDetailScreen(
     viewModel: OrderDetailViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(orderId) { viewModel.watchForCompletion() }
+    LaunchedEffect(orderId) { viewModel.watchPushes() }
 
     Box(Modifier.fillMaxSize()) {
         OrderDetailBody(orderId = orderId, onBack = onBack, viewModel = viewModel)

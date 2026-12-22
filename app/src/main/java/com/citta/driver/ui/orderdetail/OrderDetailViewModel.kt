@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.citta.driver.domain.driver.DriverRepository
+import com.citta.driver.domain.messaging.PushEventBus
 import com.citta.driver.domain.orders.ActiveOrder
 import com.citta.driver.domain.orders.DriverDeadline
 import com.citta.driver.domain.orders.GeoPoint
@@ -25,6 +26,7 @@ import retrofit2.HttpException
 class OrderDetailViewModel @Inject constructor(
     private val driverRepository: DriverRepository,
     private val profileStore: DriverProfileStore,
+    private val pushEventBus: PushEventBus = PushEventBus(),
 ) : ViewModel() {
 
     var order by mutableStateOf<ActiveOrder?>(null)
@@ -122,23 +124,41 @@ class OrderDetailViewModel @Inject constructor(
     suspend fun watchForCompletion(intervalMs: Long = COMPLETION_POLL_MS) {
         while (true) {
             delay(intervalMs)
-            val previous = order ?: continue
-            val result = runCatching { driverRepository.getOrderDetail(previous.id) }
-            if (result.exceptionOrNull()?.isNotFound() == true) {
-                markUnavailable()
-                return
-            }
-            val fresh = result.getOrNull() ?: continue
-            order = fresh
-            // The tracker can move the delivery point while the order is open.
-            if (previous.mapsLink != fresh.mapsLink) {
-                destination = null
-                resolveDestination()
-            }
-            if (previous.status != OrderStatus.COMPLETED && fresh.status == OrderStatus.COMPLETED) {
-                completionAnnounced = true
-            }
+            if (!refreshOpenOrder()) return
         }
+    }
+
+    /**
+     * Reloads the open order the moment a push names it (for example the staff giving more time on
+     * the clock), instead of waiting for the next tick of [watchForCompletion]. Runs until the
+     * caller's coroutine is cancelled.
+     */
+    suspend fun watchPushes() {
+        pushEventBus.events.collect { message ->
+            val open = order ?: return@collect
+            if (message.orderId == open.id) refreshOpenOrder()
+        }
+    }
+
+    /** Re-reads the open order. False when it is no longer this driver's, so the watchers stop. */
+    private suspend fun refreshOpenOrder(): Boolean {
+        val previous = order ?: return true
+        val result = runCatching { driverRepository.getOrderDetail(previous.id) }
+        if (result.exceptionOrNull()?.isNotFound() == true) {
+            markUnavailable()
+            return false
+        }
+        val fresh = result.getOrNull() ?: return true
+        order = fresh
+        // The tracker can move the delivery point while the order is open.
+        if (previous.mapsLink != fresh.mapsLink) {
+            destination = null
+            resolveDestination()
+        }
+        if (previous.status != OrderStatus.COMPLETED && fresh.status == OrderStatus.COMPLETED) {
+            completionAnnounced = true
+        }
+        return true
     }
 
     private fun markUnavailable() {

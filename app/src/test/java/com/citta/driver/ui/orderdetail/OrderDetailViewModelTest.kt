@@ -5,7 +5,12 @@ import com.citta.driver.domain.driver.DriverRepository
 import com.citta.driver.domain.driver.DriverStatus
 import com.citta.driver.domain.driver.HistorialTrip
 import com.citta.driver.domain.driver.ShiftState
+import com.citta.driver.domain.messaging.PushEventBus
+import com.citta.driver.domain.messaging.PushMessage
+import com.citta.driver.domain.messaging.PushType
 import com.citta.driver.domain.orders.ActiveOrder
+import com.citta.driver.domain.orders.DeadlineStage
+import com.citta.driver.domain.orders.DriverDeadline
 import com.citta.driver.domain.orders.GeoPoint
 import com.citta.driver.domain.orders.IncidentInput
 import com.citta.driver.domain.orders.OrderStatus
@@ -15,6 +20,7 @@ import com.citta.driver.util.MainDispatcherRule
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.HttpException
@@ -275,5 +281,47 @@ class OrderDetailViewModelTest {
         advanceUntilIdle()
 
         assertFalse(vm.ownPartDelivered)
+    }
+
+    // ── Más tiempo: el aviso del staff recarga el pedido abierto al instante ─────────────────────
+
+    private fun withClock(expiresIn: Int) = order("https://maps.google.com/?q=10.5,-66.9")
+        .copy(deadlines = listOf(DriverDeadline(7, DeadlineStage.ARRIVE_STORE, expiresIn)))
+
+    @Test
+    fun `reloads the open order as soon as a push names it, without waiting for the next refresh`() = runTest {
+        val repo = SequenceDriverRepository(listOf(withClock(600), withClock(900)))
+        val bus = PushEventBus()
+        val vm = OrderDetailViewModel(repo, FakeDriverProfileStore(DriverUser(7, "Ana", null, "repartidor", null)), bus)
+        vm.load(1)
+        advanceUntilIdle()
+        assertEquals(600, vm.myDeadline?.expiresIn)
+        val watcher = launch { vm.watchPushes() }
+        runCurrent()
+
+        bus.emit(PushMessage(PushType.ORDER_DEADLINE_EXTENDED, 1, null, null))
+        runCurrent()
+
+        assertEquals("the new time is on screen right away", 900, vm.myDeadline?.expiresIn)
+        watcher.cancel()
+    }
+
+    @Test
+    fun `a push for another order does not reload this one`() = runTest {
+        val repo = SequenceDriverRepository(listOf(withClock(600), withClock(900)))
+        val bus = PushEventBus()
+        val vm = OrderDetailViewModel(repo, FakeDriverProfileStore(DriverUser(7, "Ana", null, "repartidor", null)), bus)
+        vm.load(1)
+        advanceUntilIdle()
+        val callsAfterLoad = repo.calls
+        val watcher = launch { vm.watchPushes() }
+        runCurrent()
+
+        bus.emit(PushMessage(PushType.ORDER_DEADLINE_EXTENDED, 99, null, null))
+        runCurrent()
+
+        assertEquals(callsAfterLoad, repo.calls)
+        assertEquals(600, vm.myDeadline?.expiresIn)
+        watcher.cancel()
     }
 }
