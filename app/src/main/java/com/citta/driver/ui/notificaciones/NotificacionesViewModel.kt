@@ -64,7 +64,7 @@ class NotificacionesViewModel @Inject constructor(
             PushType.ORDER_REASSIGNED -> NotifKind.REASIGNACION
             PushType.ORDER_SHARED -> NotifKind.ORDEN_COMPARTIDA
             PushType.INCIDENT -> NotifKind.INCIDENCIA
-            PushType.UNKNOWN -> NotifKind.GENERAL
+            PushType.ORDER_DEADLINE_EXTENDED, PushType.UNKNOWN -> NotifKind.GENERAL
         }
         val cardTitle = when (kind) {
             NotifKind.ASIGNACION -> "Orden asignada"
